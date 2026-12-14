@@ -6,15 +6,16 @@ Como rodar:  python app.py
 """
 
 import tkinter as tk
-from pathlib import Path
 
+from core.caminhos import pasta_dados, recurso
 from core.pomodoro import FOCO, PAUSA_CURTA, ROTULOS, Pomodoro
 from core.tarefas import ListaTarefas
 from ui.painel_tarefas import PainelTarefas
 from ui.relogio import PainelRelogio
 from ui.tema import PALETAS
 
-ARQUIVO_TAREFAS = Path(__file__).with_name("tarefas.json")
+ARQUIVO_TAREFAS = pasta_dados() / "tarefas.json"
+ICONE = recurso("assets/pomodoro.ico")
 
 
 class App:
@@ -28,6 +29,10 @@ class App:
         janela.title("Pomodoro")
         janela.resizable(False, False)
         janela.attributes("-topmost", True)
+        try:
+            janela.iconbitmap(ICONE)     # ícone da janela (Windows)
+        except tk.TclError:
+            pass                         # outros sistemas não leem .ico: segue sem
 
         self.relogio = PainelRelogio(
             janela,

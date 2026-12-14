@@ -1,7 +1,8 @@
 # 🍅 Pomodoro Focus
 
 Cronômetro Pomodoro em Python com **Tkinter**: uma janela pequena que fica
-sempre por cima das outras enquanto você trabalha, com **lista de tarefas**.
+sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
+(inspirada no pomofocus.io).
 
 ## Funcionalidades
 
@@ -18,12 +19,22 @@ sempre por cima das outras enquanto você trabalha, com **lista de tarefas**.
 ## Como rodar
 
 ```bash
-git clone https://github.com/henriqueMors/pomodoro.git
-cd pomodoro
+git clone https://github.com/<seu-usuario>/pomodoro-focus.git
+cd pomodoro-focus
 python app.py
 ```
 
 Não precisa instalar nada: o Tkinter já vem com o Python no Windows.
+
+## Gerar o executável (.exe) no Windows
+
+Dê dois cliques em **`build.bat`** (ou rode `build.bat` no terminal, dentro da pasta do projeto).
+Em 1–2 minutos aparece **`dist\PomodoroFocus.exe`**: um arquivo único, que roda
+sem precisar de Python instalado. Pode copiar para a Área de Trabalho ou fixar na barra de tarefas.
+
+- As tarefas do `.exe` ficam em `%APPDATA%\PomodoroFocus\tarefas.json`
+- Rodando com `python app.py`, ficam na pasta do projeto
+- As pastas `build/` e `dist/` estão no `.gitignore` (não vão para o GitHub)
 
 ## Testes
 
@@ -39,7 +50,10 @@ pytest
 ```
 pomodoro-focus/
 ├── app.py                  # ponto de entrada: só junta lógica + interface
+├── build.bat               # gera o .exe com PyInstaller
+├── assets/pomodoro.ico     # ícone do app
 ├── core/                   # LÓGICA (não sabe que o Tkinter existe)
+│   ├── caminhos.py         #   onde salvar dados (.py x .exe)
 │   ├── pomodoro.py         #   classe Pomodoro: tempo, fases, contador
 │   └── tarefas.py          #   classes Tarefa e ListaTarefas (+ JSON)
 ├── ui/                     # INTERFACE (Tkinter)
@@ -76,4 +90,4 @@ pomodoro-focus/
 - [ ] v0.3: Som personalizado ao terminar (arquivo .wav)
 - [ ] v0.5: Trocar o JSON por SQLite e guardar o histórico de sessões
 - [ ] v0.6: Estatísticas semanais
-- [ ] v1.0: Gerar um `.exe` com PyInstaller
+- [x] v1.0: Gerar um `.exe` com PyInstaller
