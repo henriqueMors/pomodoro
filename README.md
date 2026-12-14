@@ -1,8 +1,7 @@
 # 🍅 Pomodoro Focus
 
 Cronômetro Pomodoro em Python com **Tkinter**: uma janela pequena que fica
-sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
-(inspirada no pomofocus.io).
+sempre por cima das outras enquanto você trabalha, com **lista de tarefas**.
 
 ## Funcionalidades
 
@@ -19,8 +18,8 @@ sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
 ## Como rodar
 
 ```bash
-git clone https://github.com/<seu-usuario>/pomodoro-focus.git
-cd pomodoro-focus
+git clone https://github.com/henriqueMors/pomodoro.git
+cd pomodoro
 python app.py
 ```
 
