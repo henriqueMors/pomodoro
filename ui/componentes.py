@@ -34,3 +34,14 @@ def link(pai, texto, comando, tamanho=8, cor=APAGADO) -> tk.Label:
     lbl = tk.Label(pai, text=texto, font=(FONTE, tamanho, "underline"), fg=cor, cursor="hand2")
     lbl.bind("<Button-1>", lambda evento: comando())
     return lbl
+
+
+def mudar(widget, **opcoes) -> None:
+    """Igual a widget.configure(...), mas só aplica o que realmente mudou.
+
+    Reconfigurar um widget com o mesmo valor ainda força o Windows a
+    repintá-lo; fazer isso todo segundo deixa a janela piscando.
+    """
+    diferentes = {k: v for k, v in opcoes.items() if str(widget.cget(k)) != str(v)}
+    if diferentes:
+        widget.configure(**diferentes)

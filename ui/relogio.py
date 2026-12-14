@@ -3,7 +3,7 @@
 import tkinter as tk
 
 from core.pomodoro import ROTULOS
-from ui.componentes import Painel, botao, link
+from ui.componentes import Painel, botao, link, mudar
 from ui.tema import APAGADO, FONTE, LARGURA, TEXTO
 
 LARGURA_BARRA = 240
@@ -21,6 +21,9 @@ class PainelRelogio(Painel):
 
         self.barra = self.fundo(tk.Canvas(self, width=LARGURA_BARRA, height=6, highlightthickness=0))
         self.barra.pack(pady=(0, 12))
+        # os dois retângulos são criados uma vez só; depois só mudamos o tamanho
+        self._trilho = self.barra.create_rectangle(0, 0, LARGURA_BARRA, 6, fill="#444", width=0)
+        self._progresso = self.barra.create_rectangle(0, 0, 0, 6, width=0)
 
         # botões
         linha_botoes = self.fundo(tk.Frame(self))
@@ -55,25 +58,24 @@ class PainelRelogio(Painel):
     def mostrar_seta_tarefas(self, aberto: bool) -> None:
         self.lnk_tarefas.configure(text="☰ Tarefas ▴" if aberto else "☰ Tarefas ▾")
 
-    def atualizar(self, pomodoro, tarefa_ativa, paleta) -> None:
-        """Redesenha tudo com o estado atual (chamado a cada segundo)."""
+    def aplicar_paleta(self, paleta) -> None:
+        """Troca as cores. Só é chamado quando a fase muda."""
         self.pintar_fundo(paleta.fundo)
         self.chk_topo.configure(selectcolor=paleta.fundo, activebackground=paleta.fundo)
-
-        self.lbl_modo.configure(text=ROTULOS[pomodoro.modo].upper(), fg=paleta.destaque)
-        self.lbl_tempo.configure(text=pomodoro.texto())
-        self.lbl_contador.configure(text=f"🍅 {pomodoro.pomodoros} pomodoro(s) concluído(s)")
-
-        self.btn_play.configure(text="⏸  Pausar" if pomodoro.rodando else "▶  Iniciar")
+        self.lbl_modo.configure(fg=paleta.destaque)
         for b in self.botoes:
             b.configure(bg=paleta.destaque, activebackground=paleta.destaque)
+        self.barra.itemconfigure(self._progresso, fill=paleta.destaque)
 
-        self.barra.delete("all")
-        self.barra.create_rectangle(0, 0, LARGURA_BARRA, 6, fill="#444", width=0)
-        self.barra.create_rectangle(0, 0, LARGURA_BARRA * pomodoro.progresso(), 6,
-                                    fill=paleta.destaque, width=0)
+    def atualizar(self, pomodoro, tarefa_ativa) -> None:
+        """Atualiza só os textos e a barra (chamado a cada segundo)."""
+        mudar(self.lbl_modo, text=ROTULOS[pomodoro.modo].upper())
+        mudar(self.lbl_tempo, text=pomodoro.texto())
+        mudar(self.lbl_contador, text=f"🍅 {pomodoro.pomodoros} pomodoro(s) concluído(s)")
+        mudar(self.btn_play, text="⏸  Pausar" if pomodoro.rodando else "▶  Iniciar")
+        self.barra.coords(self._progresso, 0, 0, LARGURA_BARRA * pomodoro.progresso(), 6)
 
         if tarefa_ativa:
-            self.lbl_ativa.configure(text=f"🎯 {tarefa_ativa.titulo}", fg=TEXTO)
+            mudar(self.lbl_ativa, text=f"🎯 {tarefa_ativa.titulo}", fg=TEXTO)
         else:
-            self.lbl_ativa.configure(text="Nenhuma tarefa selecionada", fg=APAGADO)
+            mudar(self.lbl_ativa, text="Nenhuma tarefa selecionada", fg=APAGADO)

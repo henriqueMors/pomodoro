@@ -83,18 +83,21 @@ class App:
     # ---------- desenho ----------
     def desenhar(self):
         p = self.pomodoro
-        paleta = PALETAS[p.modo]
 
-        self.janela.configure(bg=paleta.fundo)
-        self.janela.title(f"{p.texto()} · {ROTULOS[p.modo]}")
-        self.relogio.atualizar(p, self.lista.tarefa_ativa(), paleta)
-
-        # a lista só é recriada quando a fase (e a cor) muda
+        # cores: só quando a fase muda (repintar tudo todo segundo faz piscar)
         if self._modo_desenhado != p.modo:
             self._modo_desenhado = p.modo
+            paleta = PALETAS[p.modo]
+            self.janela.configure(bg=paleta.fundo)
+            self.relogio.aplicar_paleta(paleta)
             self.painel_tarefas.desenhar(paleta)
-        self.painel_tarefas.atualizar_resumo(p.duracoes[FOCO] // 60, p.duracoes[PAUSA_CURTA] // 60)
 
+        # textos: todo segundo, mas só o que mudou
+        titulo = f"{p.texto()} · {ROTULOS[p.modo]}"
+        if self.janela.title() != titulo:
+            self.janela.title(titulo)
+        self.relogio.atualizar(p, self.lista.tarefa_ativa())
+        self.painel_tarefas.atualizar_resumo(p.duracoes[FOCO] // 60, p.duracoes[PAUSA_CURTA] // 60)
 
 if __name__ == "__main__":
     janela = tk.Tk()

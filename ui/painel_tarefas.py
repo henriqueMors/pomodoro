@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from ui.componentes import Painel, botao, link
+from ui.componentes import Painel, botao, link, mudar
 from ui.tema import APAGADO, FONTE, TEXTO
 
 
@@ -73,7 +73,7 @@ class PainelTarefas(Painel):
         fim = self.lista.previsao_termino(min_foco, min_pausa)
         if fim:
             texto += f"   ·   Término previsto: {fim:%H:%M}"
-        self.lbl_resumo.configure(text=texto)
+        mudar(self.lbl_resumo, text=texto)
 
     def desenhar(self, paleta) -> None:
         """Pinta o painel e recria as linhas da lista."""
