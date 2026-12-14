@@ -14,7 +14,7 @@ sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
 - **Editar** com duplo clique no título (Enter salva, Esc cancela)
 - **Reordenar** com as setas ▲▼
 - **⚙ Ajustes**: mudar os minutos de foco/pausas e quantos focos até a pausa longa
-- **Som ao terminar** cada fase: sino padrão ou um `.wav` seu (pode desligar)
+- **Som ao terminar** cada fase: escolha entre os sons que vêm com o app (pode desligar)
 - Resumo com pomodoros feitos/estimados e **horário previsto de término**
 - Tarefas salvas em `tarefas.json` (não somem ao fechar o app)
 
@@ -36,7 +36,8 @@ Dê dois cliques em **`build.bat`** (ou rode `build.bat` no terminal, dentro da 
 Em 1–2 minutos aparece **`dist\PomodoroFocus.exe`**: um arquivo único, que roda
 sem precisar de Python instalado. Pode copiar para a Área de Trabalho ou fixar na barra de tarefas.
 
-- Os dados do `.exe` ficam em `%APPDATA%\PomodoroFocus\` (`tarefas.json`, `config.json` e a pasta `sons\`)
+- Os dados do `.exe` ficam em `%APPDATA%\PomodoroFocus\` (`tarefas.json` e `config.json`)
+- Os sons e o ícone vão **dentro** do `.exe` (a pasta `assets` inteira)
 - Rodando com `python app.py`, ficam na pasta do projeto
 - As pastas `build/` e `dist/` estão no `.gitignore` (não vão para o GitHub)
 
@@ -55,11 +56,11 @@ pytest
 pomodoro-focus/
 ├── app.py                  # ponto de entrada: só junta lógica + interface
 ├── build.bat               # gera o .exe com PyInstaller
-├── assets/                 # ícone e som padrão (alarme.wav)
+├── assets/                 # ícone + sons (todo .wav aqui aparece na lista de sons)
 ├── core/                   # LÓGICA (não sabe que o Tkinter existe)
 │   ├── caminhos.py         #   onde salvar dados (.py x .exe)
 │   ├── config.py           #   configurações (tempos e som) + JSON
-│   ├── som.py              #   tocar/importar .wav (winsound)
+│   ├── som.py              #   lista e toca os .wav de assets/ (winsound)
 │   ├── pomodoro.py         #   classe Pomodoro: tempo, fases, contador
 │   └── tarefas.py          #   classes Tarefa e ListaTarefas (+ JSON)
 ├── ui/                     # INTERFACE (Tkinter)

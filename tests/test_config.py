@@ -1,11 +1,9 @@
 """Testes das configurações, do som e dos tempos novos."""
 import wave
 
-import pytest
-
 from core.config import Config, carregar, salvar
 from core.pomodoro import Pomodoro
-from core.som import caminho_do_som, eh_wav_valido, importar, SOM_PADRAO
+from core.som import SOM_PADRAO, caminho_do_som, nome_amigavel, sons_disponiveis
 
 
 def test_salva_e_carrega(tmp_path):
@@ -46,30 +44,33 @@ def test_pausado_com_mais_tempo_que_o_novo_e_cortado():
     assert 0 <= p.progresso() <= 1
 
 
-def _criar_wav(caminho):
-    with wave.open(str(caminho), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
-        w.writeframes(b"\x00\x00" * 800)
-    return caminho
+def _pasta_com_sons(tmp_path, *nomes):
+    for nome in nomes:
+        (tmp_path / nome).write_bytes(b"RIFF")
+    return tmp_path
 
 
-def test_som_padrao_existe_e_e_valido():
-    assert eh_wav_valido(SOM_PADRAO)
+def test_lista_de_sons_com_padrao_primeiro(tmp_path):
+    pasta = _pasta_com_sons(tmp_path, "sound002.wav", "alarme.wav", "sound001.wav", "icone.ico")
+    assert sons_disponiveis(pasta) == ["alarme.wav", "sound001.wav", "sound002.wav"]
 
 
-def test_importar_copia_o_wav(tmp_path):
-    origem = _criar_wav(tmp_path / "meu_som.wav")
-    copia = importar(origem, tmp_path / "sons")
-    assert copia.exists() and copia.parent.name == "sons"
+def test_nome_amigavel():
+    assert nome_amigavel("alarme.wav") == "Alarme (padrão)"
+    assert nome_amigavel("sound003.wav") == "Som 3"
+    assert nome_amigavel("sound010.wav") == "Som 10"
+    assert nome_amigavel("sino_suave.wav") == "Sino suave"
 
 
-def test_importar_recusa_arquivo_que_nao_e_wav(tmp_path):
-    falso = tmp_path / "musica.wav"
-    falso.write_text("não sou um wav")
-    with pytest.raises(ValueError):
-        importar(falso, tmp_path / "sons")
+def test_som_que_nao_existe_volta_para_o_padrao(tmp_path):
+    pasta = _pasta_com_sons(tmp_path, "alarme.wav", "sound001.wav")
+    assert caminho_do_som("sound001.wav", pasta).name == "sound001.wav"
+    assert caminho_do_som("sound999.wav", pasta).name == SOM_PADRAO
+    assert caminho_do_som("", pasta).name == SOM_PADRAO
 
 
-def test_som_sumido_volta_para_o_padrao(tmp_path):
-    assert caminho_do_som(str(tmp_path / "apagado.wav")) == SOM_PADRAO
-    assert caminho_do_som("") == SOM_PADRAO
+def test_config_antiga_sem_campo_som_carrega(tmp_path):
+    arquivo = tmp_path / "config.json"
+    arquivo.write_text('{"foco": 30, "som_arquivo": "C:/x.wav"}')   # formato da versão anterior
+    cfg = carregar(arquivo)
+    assert cfg.foco == 30 and cfg.som == "alarme.wav"

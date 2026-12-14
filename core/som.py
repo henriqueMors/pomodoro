@@ -1,50 +1,47 @@
 """
-Som de fim de fase.
+Sons de fim de fase — todos vêm dentro do app, na pasta assets/.
 
-No Windows usamos o módulo winsound (já vem com o Python) e ele toca
-arquivos .wav. Em outros sistemas, ou se algo der errado, usamos um
+Qualquer arquivo .wav colocado em assets/ aparece na lista de sons
+da tela de Ajustes. No Windows, tocamos com o módulo winsound (já vem
+com o Python). Em outros sistemas, ou se algo der errado, usamos um
 bipe simples (a função "ao_falhar", que o app passa).
 """
 
-import shutil
-import wave
+import re
 from pathlib import Path
 
-from core.caminhos import pasta_dados, recurso
+from core.caminhos import recurso
 
-SOM_PADRAO = recurso("assets/alarme.wav")
-
-
-def caminho_do_som(som_arquivo: str) -> Path:
-    """O som escolhido pelo usuário, ou o padrão se não houver/ tiver sumido."""
-    if som_arquivo and Path(som_arquivo).exists():
-        return Path(som_arquivo)
-    return SOM_PADRAO
+PASTA_SONS = recurso("assets")
+SOM_PADRAO = "alarme.wav"
 
 
-def eh_wav_valido(arquivo) -> bool:
-    try:
-        with wave.open(str(arquivo), "rb") as w:
-            return w.getnframes() > 0
-    except (wave.Error, EOFError, OSError):
-        return False
+def sons_disponiveis(pasta=None) -> list[str]:
+    """Nomes dos .wav da pasta assets, com o som padrão sempre em primeiro."""
+    pasta = Path(pasta or PASTA_SONS)
+    nomes = sorted(p.name for p in pasta.glob("*.wav"))
+    if SOM_PADRAO in nomes:
+        nomes.remove(SOM_PADRAO)
+        nomes.insert(0, SOM_PADRAO)
+    return nomes
 
 
-def importar(origem, pasta_destino=None) -> Path:
-    """Copia um .wav para a pasta de dados do app e devolve o novo caminho.
+def nome_amigavel(arquivo: str) -> str:
+    """'alarme.wav' -> 'Alarme (padrão)'   |   'sound003.wav' -> 'Som 3'"""
+    if arquivo == SOM_PADRAO:
+        return "Alarme (padrão)"
+    nome = Path(arquivo).stem
+    numero = re.fullmatch(r"sound(\d+)", nome, re.IGNORECASE)
+    if numero:
+        return f"Som {int(numero.group(1))}"
+    return nome.replace("_", " ").capitalize()
 
-    Copiamos para o som continuar funcionando mesmo se o arquivo
-    original for movido ou apagado.
-    """
-    origem = Path(origem)
-    if not eh_wav_valido(origem):
-        raise ValueError("O arquivo não é um .wav válido.")
-    destino = Path(pasta_destino or pasta_dados() / "sons")
-    destino.mkdir(parents=True, exist_ok=True)
-    copia = destino / origem.name
-    if origem.resolve() != copia.resolve():
-        shutil.copyfile(origem, copia)
-    return copia
+
+def caminho_do_som(arquivo: str, pasta=None) -> Path:
+    """Caminho completo do som escolhido; se não existir, o padrão."""
+    pasta = Path(pasta or PASTA_SONS)
+    caminho = pasta / (arquivo or SOM_PADRAO)
+    return caminho if caminho.exists() else pasta / SOM_PADRAO
 
 
 def tocar(arquivo, ao_falhar) -> None:

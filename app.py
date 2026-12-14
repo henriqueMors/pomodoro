@@ -102,7 +102,7 @@ class App:
 
     def avisar_fim(self):
         if self.cfg.som_ativo:
-            som.tocar(som.caminho_do_som(self.cfg.som_arquivo), ao_falhar=self.janela.bell)
+            som.tocar(som.caminho_do_som(self.cfg.som), ao_falhar=self.janela.bell)
         self.janela.deiconify()
         self.janela.lift()
 

@@ -21,7 +21,7 @@ class Config:
     pausa_longa: int = 15
     ciclos_ate_longa: int = 4
     som_ativo: bool = True
-    som_arquivo: str = ""        # vazio = som padrão do app
+    som: str = "alarme.wav"      # nome de um .wav da pasta assets
 
     def validar(self) -> "Config":
         """Garante que os números estão dentro dos limites (corrige se não estiverem)."""
@@ -31,6 +31,8 @@ class Config:
             except (TypeError, ValueError):
                 valor = getattr(Config(), campo)          # volta ao padrão
             setattr(self, campo, max(minimo, min(maximo, valor)))
+        if not isinstance(self.som, str) or not self.som.endswith(".wav"):
+            self.som = Config().som
         return self
 
     def tempos(self) -> dict:

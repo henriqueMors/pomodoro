@@ -2,8 +2,7 @@
 
 import tkinter as tk
 from dataclasses import replace
-from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import ttk
 
 from core import som
 from core.config import LIMITES
@@ -68,19 +67,21 @@ class JanelaConfiguracoes(tk.Toplevel):
                        activebackground=self.paleta.fundo, activeforeground=TEXTO,
                        font=(FONTE, 10), bd=0, highlightthickness=0).pack(anchor="w")
 
-        self.lbl_som = self._label(self, "", anchor="w")
-        self.lbl_som.configure(fg=APAGADO, font=(FONTE, 9))
-        self.lbl_som.pack(anchor="w", pady=(4, 2))
-        self._mostrar_som()
-
-        acoes_som = tk.Frame(self, bg=self.paleta.fundo)
-        acoes_som.pack(anchor="w")
-        for texto, comando in (("Escolher .wav…", self.escolher_som),
-                               ("▶ Testar", self.testar_som),
-                               ("Usar padrão", self.usar_padrao)):
-            lnk = link(acoes_som, texto, comando, tamanho=9, cor=TEXTO)
-            lnk.configure(bg=self.paleta.fundo)
-            lnk.pack(side="left", padx=(0, 12))
+        # lista de sons embutidos (tudo que for .wav na pasta assets)
+        self.arquivos = som.sons_disponiveis()
+        nomes = [som.nome_amigavel(a) for a in self.arquivos]
+        escolha = tk.Frame(self, bg=self.paleta.fundo)
+        escolha.pack(fill="x", pady=(6, 0))
+        self.combo = ttk.Combobox(escolha, values=nomes, state="readonly", width=18, font=(FONTE, 10))
+        if self.cfg.som in self.arquivos:
+            self.combo.current(self.arquivos.index(self.cfg.som))
+        elif self.arquivos:
+            self.combo.current(0)
+        self.combo.pack(side="left")
+        self.combo.bind("<<ComboboxSelected>>", lambda e: self.testar_som())   # escolheu, já ouve
+        testar = link(escolha, "▶ Testar", self.testar_som, tamanho=9, cor=TEXTO)
+        testar.configure(bg=self.paleta.fundo)
+        testar.pack(side="left", padx=10)
 
         rodape = tk.Frame(self, bg=self.paleta.fundo)
         rodape.pack(fill="x", pady=(16, 0))
@@ -92,36 +93,18 @@ class JanelaConfiguracoes(tk.Toplevel):
         cancelar.pack(side="right", padx=12)
 
     # ---------- som ----------
-    def _mostrar_som(self):
-        if self.cfg.som_arquivo and Path(self.cfg.som_arquivo).exists():
-            nome = Path(self.cfg.som_arquivo).name
-        else:
-            nome = "Padrão (sino)"
-        self.lbl_som.configure(text=f"Som atual: {nome}")
-
-    def escolher_som(self):
-        arquivo = filedialog.askopenfilename(
-            parent=self, title="Escolha um som (.wav)", filetypes=[("Áudio WAV", "*.wav")])
-        if not arquivo:
-            return                                    # usuário cancelou
-        try:
-            self.cfg.som_arquivo = str(som.importar(arquivo))
-        except ValueError as erro:
-            messagebox.showerror("Som inválido", f"{erro}\nUse um arquivo .wav comum (PCM).", parent=self)
-            return
-        self._mostrar_som()
+    def som_escolhido(self) -> str:
+        i = self.combo.current()
+        return self.arquivos[i] if i >= 0 else som.SOM_PADRAO
 
     def testar_som(self):
-        som.tocar(som.caminho_do_som(self.cfg.som_arquivo), ao_falhar=self.bell)
-
-    def usar_padrao(self):
-        self.cfg.som_arquivo = ""
-        self._mostrar_som()
+        som.tocar(som.caminho_do_som(self.som_escolhido()), ao_falhar=self.bell)
 
     # ---------- salvar ----------
     def salvar(self):
         for campo, var in self.vars.items():
             setattr(self.cfg, campo, var.get())
         self.cfg.som_ativo = self.som_ativo.get()
+        self.cfg.som = self.som_escolhido()
         self.ao_salvar(self.cfg.validar())            # validar() corrige textos/valores inválidos
         self.destroy()
