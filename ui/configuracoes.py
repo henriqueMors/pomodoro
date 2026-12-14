@@ -67,7 +67,7 @@ class JanelaConfiguracoes(tk.Toplevel):
                        activebackground=self.paleta.fundo, activeforeground=TEXTO,
                        font=(FONTE, 10), bd=0, highlightthickness=0).pack(anchor="w")
 
-        # lista de sons embutidos (tudo que for .wav na pasta assets)
+        # lista de sons embutidos (todo .wav ou .mp3 da pasta assets)
         self.arquivos = som.sons_disponiveis()
         nomes = [som.nome_amigavel(a) for a in self.arquivos]
         escolha = tk.Frame(self, bg=self.paleta.fundo)
@@ -98,7 +98,7 @@ class JanelaConfiguracoes(tk.Toplevel):
         return self.arquivos[i] if i >= 0 else som.SOM_PADRAO
 
     def testar_som(self):
-        som.tocar(som.caminho_do_som(self.som_escolhido()), ao_falhar=self.bell)
+        som.tocar(som.caminho_do_som(self.som_escolhido()), ao_falhar=self.bell, agendar=self.after)
 
     # ---------- salvar ----------
     def salvar(self):

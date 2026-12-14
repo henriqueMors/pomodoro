@@ -20,3 +20,4 @@ build/
 dist/
 *.spec
 config.json
+historico.db

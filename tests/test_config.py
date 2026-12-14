@@ -51,14 +51,16 @@ def _pasta_com_sons(tmp_path, *nomes):
 
 
 def test_lista_de_sons_com_padrao_primeiro(tmp_path):
-    pasta = _pasta_com_sons(tmp_path, "sound002.wav", "alarme.wav", "sound001.wav", "icone.ico")
-    assert sons_disponiveis(pasta) == ["alarme.wav", "sound001.wav", "sound002.wav"]
+    pasta = _pasta_com_sons(tmp_path, "sound002.mp3", "alarme.wav", "sound001.wav",
+                            "sound003.MP3", "icone.ico", "notas.txt")
+    assert sons_disponiveis(pasta) == ["alarme.wav", "sound001.wav", "sound002.mp3", "sound003.MP3"]
 
 
 def test_nome_amigavel():
     assert nome_amigavel("alarme.wav") == "Alarme (padrão)"
     assert nome_amigavel("sound003.wav") == "Som 3"
     assert nome_amigavel("sound010.wav") == "Som 10"
+    assert nome_amigavel("sound007.mp3") == "Som 7"
     assert nome_amigavel("sino_suave.wav") == "Sino suave"
 
 
@@ -74,3 +76,8 @@ def test_config_antiga_sem_campo_som_carrega(tmp_path):
     arquivo.write_text('{"foco": 30, "som_arquivo": "C:/x.wav"}')   # formato da versão anterior
     cfg = carregar(arquivo)
     assert cfg.foco == 30 and cfg.som == "alarme.wav"
+
+
+def test_config_aceita_mp3_e_recusa_outros():
+    assert Config(som="sound005.mp3").validar().som == "sound005.mp3"
+    assert Config(som="foto.png").validar().som == "alarme.wav"
