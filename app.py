@@ -7,23 +7,28 @@ Como rodar:  python app.py
 
 import tkinter as tk
 
+from core import config, som
 from core.caminhos import pasta_dados, recurso
 from core.pomodoro import FOCO, PAUSA_CURTA, ROTULOS, Pomodoro
 from core.tarefas import ListaTarefas
+from ui.configuracoes import JanelaConfiguracoes
 from ui.painel_tarefas import PainelTarefas
 from ui.relogio import PainelRelogio
 from ui.tema import PALETAS
 
 ARQUIVO_TAREFAS = pasta_dados() / "tarefas.json"
+ARQUIVO_CONFIG = pasta_dados() / "config.json"
 ICONE = recurso("assets/pomodoro.ico")
 
 
 class App:
     def __init__(self, janela: tk.Tk):
         self.janela = janela
-        self.pomodoro = Pomodoro()
+        self.cfg = config.carregar(ARQUIVO_CONFIG)
+        self.pomodoro = Pomodoro(**self.cfg.tempos())
         self.lista = ListaTarefas(ARQUIVO_TAREFAS)
         self.tarefas_visiveis = True
+        self.janela_config = None
         self._modo_desenhado = None
 
         janela.title("Pomodoro")
@@ -41,6 +46,7 @@ class App:
             ao_pular=self.pular,
             ao_fixar=lambda fixo: janela.attributes("-topmost", fixo),
             ao_alternar_tarefas=self.alternar_tarefas,
+            ao_configurar=self.abrir_configuracoes,
         )
         self.relogio.pack(fill="x")
 
@@ -70,6 +76,20 @@ class App:
             self.painel_tarefas.pack_forget()
         self.relogio.mostrar_seta_tarefas(self.tarefas_visiveis)
 
+    def abrir_configuracoes(self):
+        # se já está aberta, só traz para a frente
+        if self.janela_config and self.janela_config.winfo_exists():
+            self.janela_config.lift()
+            return
+        self.janela_config = JanelaConfiguracoes(
+            self.janela, self.cfg, PALETAS[self.pomodoro.modo], ao_salvar=self.salvar_configuracoes)
+
+    def salvar_configuracoes(self, nova):
+        self.cfg = nova
+        config.salvar(nova, ARQUIVO_CONFIG)
+        self.pomodoro.aplicar_config(**nova.tempos())
+        self.desenhar()
+
     # ---------- laço do relógio (a cada 1 s) ----------
     def atualizar(self):
         modo_antes = self.pomodoro.modo
@@ -81,7 +101,8 @@ class App:
         self.janela.after(1000, self.atualizar)
 
     def avisar_fim(self):
-        self.janela.bell()
+        if self.cfg.som_ativo:
+            som.tocar(som.caminho_do_som(self.cfg.som_arquivo), ao_falhar=self.janela.bell)
         self.janela.deiconify()
         self.janela.lift()
 

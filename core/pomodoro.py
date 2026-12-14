@@ -50,7 +50,8 @@ class Pomodoro:
 
     def progresso(self) -> float:
         """De 0.0 (começou) a 1.0 (terminou)."""
-        return 1 - self.segundos_restantes() / self.duracao()
+        valor = 1 - self.segundos_restantes() / self.duracao()
+        return max(0.0, min(1.0, valor))      # nunca sai da faixa 0–1
 
     def texto(self) -> str:
         """Tempo formatado: 125 -> '02:05'."""
@@ -63,6 +64,19 @@ class Pomodoro:
                 return PAUSA_LONGA
             return PAUSA_CURTA
         return FOCO
+
+    # ---------- configuração ----------
+    def aplicar_config(self, foco, pausa_curta, pausa_longa, ciclos_ate_longa) -> None:
+        """Troca os tempos. Se a fase está parada no início, o relógio já mostra o tempo novo."""
+        self.duracoes = {
+            FOCO: foco * 60,
+            PAUSA_CURTA: pausa_curta * 60,
+            PAUSA_LONGA: pausa_longa * 60,
+        }
+        self.ciclos_ate_longa = ciclos_ate_longa
+        # se estava pausado com mais tempo do que a nova duração, corta
+        if self._restante is not None:
+            self._restante = min(self._restante, self.duracao())
 
     # ---------- ações ----------
     def iniciar(self) -> None:

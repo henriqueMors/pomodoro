@@ -13,6 +13,8 @@ sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
 - Marcar como concluída, remover, limpar concluídas
 - **Editar** com duplo clique no título (Enter salva, Esc cancela)
 - **Reordenar** com as setas ▲▼
+- **⚙ Ajustes**: mudar os minutos de foco/pausas e quantos focos até a pausa longa
+- **Som ao terminar** cada fase: sino padrão ou um `.wav` seu (pode desligar)
 - Resumo com pomodoros feitos/estimados e **horário previsto de término**
 - Tarefas salvas em `tarefas.json` (não somem ao fechar o app)
 
@@ -34,7 +36,7 @@ Dê dois cliques em **`build.bat`** (ou rode `build.bat` no terminal, dentro da 
 Em 1–2 minutos aparece **`dist\PomodoroFocus.exe`**: um arquivo único, que roda
 sem precisar de Python instalado. Pode copiar para a Área de Trabalho ou fixar na barra de tarefas.
 
-- As tarefas do `.exe` ficam em `%APPDATA%\PomodoroFocus\tarefas.json`
+- Os dados do `.exe` ficam em `%APPDATA%\PomodoroFocus\` (`tarefas.json`, `config.json` e a pasta `sons\`)
 - Rodando com `python app.py`, ficam na pasta do projeto
 - As pastas `build/` e `dist/` estão no `.gitignore` (não vão para o GitHub)
 
@@ -53,19 +55,23 @@ pytest
 pomodoro-focus/
 ├── app.py                  # ponto de entrada: só junta lógica + interface
 ├── build.bat               # gera o .exe com PyInstaller
-├── assets/pomodoro.ico     # ícone do app
+├── assets/                 # ícone e som padrão (alarme.wav)
 ├── core/                   # LÓGICA (não sabe que o Tkinter existe)
 │   ├── caminhos.py         #   onde salvar dados (.py x .exe)
+│   ├── config.py           #   configurações (tempos e som) + JSON
+│   ├── som.py              #   tocar/importar .wav (winsound)
 │   ├── pomodoro.py         #   classe Pomodoro: tempo, fases, contador
 │   └── tarefas.py          #   classes Tarefa e ListaTarefas (+ JSON)
 ├── ui/                     # INTERFACE (Tkinter)
 │   ├── tema.py             #   cores, fontes e medidas
 │   ├── componentes.py      #   peças reutilizáveis (Painel, botao, link)
+│   ├── configuracoes.py    #   janela ⚙ Ajustes
 │   ├── relogio.py          #   painel de cima: tempo e botões
 │   └── painel_tarefas.py   #   painel de baixo: lista de tarefas
 ├── tests/                  # testes automáticos (pytest)
 │   ├── test_pomodoro.py
-│   └── test_tarefas.py
+│   ├── test_tarefas.py
+│   └── test_config.py
 ├── pyproject.toml          # configuração do pytest
 ├── requirements.txt
 └── README.md
@@ -88,8 +94,8 @@ pomodoro-focus/
 
 - [x] v0.2: Lista de tarefas com estimativa e previsão de término
 - [x] v0.2.1: Editar uma tarefa (duplo clique) e reordenar
-- [ ] v0.2.2: Tela de configurações (mudar os minutos)
-- [ ] v0.3: Som personalizado ao terminar (arquivo .wav)
+- [x] v0.2.2: Tela de configurações (mudar os minutos)
+- [x] v0.3: Som personalizado ao terminar (arquivo .wav)
 - [ ] v0.5: Trocar o JSON por SQLite e guardar o histórico de sessões
 - [ ] v0.6: Estatísticas semanais
 - [x] v1.0: Gerar um `.exe` com PyInstaller
