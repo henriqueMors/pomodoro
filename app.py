@@ -1,164 +1,129 @@
 """
-Pomodoro Focus: um cronômetro Pomodoro feito com Streamlit.
+Pomodoro Focus — janela pequena, sempre por cima das outras (Tkinter).
 
-Como rodar:  streamlit run app.py
-
-Ideia central do Streamlit: o script inteiro roda de novo, de cima a baixo,
-a cada clique. Por isso guardamos tudo o que precisa -sobreviver- entre
-execuções em st.session_state (um dicionário que persiste na sessão).
+Como rodar:  python app.py
 """
 
-import time
+import tkinter as tk
 
-import streamlit as st
+from pomodoro import FOCO, PAUSA_CURTA, PAUSA_LONGA, ROTULOS, Pomodoro
 
-# ---------------------------------------------------------------------------
-# 1. Constantes: os três "modos" do Pomodoro
-# ---------------------------------------------------------------------------
-FOCO = "foco"
-PAUSA_CURTA = "pausa_curta"
-PAUSA_LONGA = "pausa_longa"
-
-ROTULOS = {
-    FOCO: "🍅 Foco",
-    PAUSA_CURTA: "☕ Pausa curta",
-    PAUSA_LONGA: "🌴 Pausa longa",
+# Cores de cada fase: (fundo, destaque)
+CORES = {
+    FOCO: ("#2b1d1d", "#e85d5d"),
+    PAUSA_CURTA: ("#1c2b22", "#4fc28a"),
+    PAUSA_LONGA: ("#1b2433", "#5b9bf0"),
 }
-
-st.set_page_config(page_title="Pomodoro Focus", page_icon="🍅", layout="centered")
-
-
-# ---------------------------------------------------------------------------
-# 2. Estado inicial (só é criado na primeira execução)
-# ---------------------------------------------------------------------------
-def iniciar_estado() -> None:
-    padrao = {
-        "modo": FOCO,            # em qual fase estamos
-        "rodando": False,        # o relógio está correndo?
-        "fim": None,             # timestamp (time.time()) em que a fase acaba
-        "restante": None,        # segundos restantes quando pausado
-        "pomodoros": 0,          # quantos focos já foram concluídos
-    }
-    for chave, valor in padrao.items():
-        if chave not in st.session_state:
-            st.session_state[chave] = valor
+TEXTO = "#f2f2f2"
+FONTE = "Segoe UI"
 
 
-iniciar_estado()
+class App:
+    def __init__(self, janela: tk.Tk):
+        self.janela = janela
+        self.pomodoro = Pomodoro()
+
+        janela.title("Pomodoro")
+        janela.geometry("260x230")
+        janela.resizable(False, False)
+        janela.attributes("-topmost", True)   # sempre por cima
+
+        # --- textos ---
+        self.lbl_modo = tk.Label(janela, font=(FONTE, 13, "bold"))
+        self.lbl_modo.pack(pady=(14, 0))
+
+        self.lbl_tempo = tk.Label(janela, font=(FONTE, 44, "bold"))
+        self.lbl_tempo.pack()
+
+        # barra de progresso desenhada num Canvas
+        self.barra = tk.Canvas(janela, width=220, height=6, highlightthickness=0)
+        self.barra.pack(pady=(0, 12))
+
+        # --- botões ---
+        self.frame_botoes = tk.Frame(janela)
+        self.frame_botoes.pack()
+        self.btn_play = self._botao("▶  Iniciar", self.clicar_play)
+        self.btn_reset = self._botao("⟲", self.clicar_reset, largura=3)
+        self.btn_pular = self._botao("⏭", self.clicar_pular, largura=3)
+
+        # --- rodapé ---
+        self.lbl_contador = tk.Label(janela, font=(FONTE, 9))
+        self.lbl_contador.pack(pady=(12, 0))
+
+        self.fixo = tk.BooleanVar(value=True)
+        self.chk_topo = tk.Checkbutton(
+            janela, text="Fixar no topo", variable=self.fixo, command=self.alternar_topo,
+            font=(FONTE, 8), bd=0, highlightthickness=0,
+        )
+        self.chk_topo.pack()
+
+        self.atualizar()
+
+    def _botao(self, texto, comando, largura=10):
+        btn = tk.Button(
+            self.frame_botoes, text=texto, command=comando, width=largura,
+            font=(FONTE, 10, "bold"), relief="flat", bd=0, cursor="hand2",
+            fg=TEXTO, activeforeground=TEXTO,
+        )
+        btn.pack(side="left", padx=4, ipady=3)
+        return btn
+
+    # ---------- ações dos botões ----------
+    def clicar_play(self):
+        self.pomodoro.alternar()
+        self.desenhar()
+
+    def clicar_reset(self):
+        self.pomodoro.resetar()
+        self.desenhar()
+
+    def clicar_pular(self):
+        self.pomodoro.avancar(concluiu=False)
+        self.desenhar()
+
+    def alternar_topo(self):
+        self.janela.attributes("-topmost", self.fixo.get())
+
+    # ---------- laço do relógio ----------
+    def atualizar(self):
+        """Roda a cada 1 segundo, para sempre."""
+        if self.pomodoro.verificar_fim():
+            self.avisar_fim()
+        self.desenhar()
+        self.janela.after(1000, self.atualizar)
+
+    def avisar_fim(self):
+        self.janela.bell()            # bipe do sistema
+        self.janela.deiconify()       # se estiver minimizada, volta
+        self.janela.lift()
+
+    # ---------- desenho da tela ----------
+    def desenhar(self):
+        p = self.pomodoro
+        fundo, destaque = CORES[p.modo]
+
+        self.janela.title(f"{p.texto()} · {ROTULOS[p.modo]}")
+        for w in (self.janela, self.frame_botoes, self.lbl_modo, self.lbl_tempo,
+                  self.lbl_contador, self.barra):
+            w.configure(bg=fundo)
+        self.chk_topo.configure(bg=fundo, fg=TEXTO, selectcolor=fundo,
+                                activebackground=fundo, activeforeground=TEXTO)
+
+        self.lbl_modo.configure(text=ROTULOS[p.modo].upper(), fg=destaque)
+        self.lbl_tempo.configure(text=p.texto(), fg=TEXTO)
+        self.lbl_contador.configure(text=f"🍅 {p.pomodoros} pomodoro(s) concluído(s)", fg=TEXTO)
+
+        self.btn_play.configure(text="⏸  Pausar" if p.rodando else "▶  Iniciar")
+        for btn in (self.btn_play, self.btn_reset, self.btn_pular):
+            btn.configure(bg=destaque, activebackground=destaque)
+
+        # barra de progresso
+        self.barra.delete("all")
+        self.barra.create_rectangle(0, 0, 220, 6, fill="#444", width=0)
+        self.barra.create_rectangle(0, 0, 220 * p.progresso(), 6, fill=destaque, width=0)
 
 
-# ---------------------------------------------------------------------------
-# 3. Configurações na barra lateral
-# ---------------------------------------------------------------------------
-with st.sidebar:
-    st.header("⚙️ Configurações")
-    minutos = {
-        FOCO: st.number_input("Foco (min)", 1, 120, 25),
-        PAUSA_CURTA: st.number_input("Pausa curta (min)", 1, 60, 5),
-        PAUSA_LONGA: st.number_input("Pausa longa (min)", 1, 60, 15),
-    }
-    ciclos_ate_longa = st.number_input("Focos até a pausa longa", 1, 10, 4)
-
-
-def duracao(modo: str) -> int:
-    """Duração total de um modo, em segundos."""
-    return int(minutos[modo] * 60)
-
-
-# ---------------------------------------------------------------------------
-# 4. Lógica do relógio (funções puras = fáceis de testar)
-# ---------------------------------------------------------------------------
-def segundos_restantes() -> int:
-    s = st.session_state
-    if s.rodando:
-        return max(0, round(s.fim - time.time()))
-    if s.restante is not None:
-        return s.restante
-    return duracao(s.modo)
-
-
-def formatar(segundos: int) -> str:
-    """125 -> '02:05'"""
-    m, s = divmod(segundos, 60)
-    return f"{m:02d}:{s:02d}"
-
-
-def proximo_modo() -> str:
-    s = st.session_state
-    if s.modo == FOCO:
-        # pausa longa só depois de N focos concluídos (e nunca com 0)
-        if s.pomodoros > 0 and s.pomodoros % ciclos_ate_longa == 0:
-            return PAUSA_LONGA
-        return PAUSA_CURTA
-    return FOCO
-
-
-# ---------------------------------------------------------------------------
-# 5. Ações dos botões
-# ---------------------------------------------------------------------------
-def iniciar() -> None:
-    s = st.session_state
-    s.fim = time.time() + segundos_restantes()
-    s.rodando = True
-
-
-def pausar() -> None:
-    s = st.session_state
-    s.restante = segundos_restantes()
-    s.rodando = False
-
-
-def resetar() -> None:
-    s = st.session_state
-    s.rodando = False
-    s.restante = None
-    s.fim = None
-
-
-def avancar(concluiu: bool = True) -> None:
-    """Vai para a próxima fase. Se terminou um foco, conta um pomodoro."""
-    s = st.session_state
-    if s.modo == FOCO and concluiu:
-        s.pomodoros += 1
-    s.modo = proximo_modo()
-    resetar()
-
-
-# ---------------------------------------------------------------------------
-# 6. Interface
-# ---------------------------------------------------------------------------
-st.title("🍅 Pomodoro Focus")
-st.subheader(ROTULOS[st.session_state.modo])
-
-
-@st.fragment(run_every=1)
-def relogio() -> None:
-    """Fragmento que roda sozinho a cada 1s, sem recarregar a página toda."""
-    restante = segundos_restantes()
-    total = duracao(st.session_state.modo)
-
-    st.markdown(
-        f"<h1 style='text-align:center;font-size:6rem;margin:0'>{formatar(restante)}</h1>",
-        unsafe_allow_html=True,
-    )
-    st.progress(1 - restante / total if total else 0)
-
-    if st.session_state.rodando and restante == 0:
-        terminou = ROTULOS[st.session_state.modo]
-        avancar(concluiu=True)
-        st.toast(f"{terminou} terminado! Agora: {ROTULOS[st.session_state.modo]}")
-        st.rerun()  # recarrega o app inteiro para atualizar título e botões
-
-
-relogio()
-
-col1, col2, col3 = st.columns(3)
-if st.session_state.rodando:
-    col1.button("⏸️ Pausar", on_click=pausar, width="stretch")
-else:
-    col1.button("▶️ Iniciar", on_click=iniciar, width="stretch", type="primary")
-col2.button("🔄 Resetar", on_click=resetar, width="stretch")
-col3.button("⏭️ Pular", on_click=avancar, kwargs={"concluiu": False}, width="stretch")
-
-st.divider()
-st.metric("Pomodoros concluídos hoje", st.session_state.pomodoros)
+if __name__ == "__main__":
+    janela = tk.Tk()
+    App(janela)
+    janela.mainloop()

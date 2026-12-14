@@ -1,0 +1,3 @@
+# Nenhuma dependência externa: o Tkinter já vem com o Python.
+# Para os testes:
+pytest
