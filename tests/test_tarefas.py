@@ -79,3 +79,49 @@ def test_json_corrompido_nao_trava(tmp_path):
     arquivo = tmp_path / "tarefas.json"
     arquivo.write_text("isso não é json")
     assert ListaTarefas(arquivo).tarefas == []
+
+
+def test_editar_titulo_e_estimativa_mantem_feitos():
+    lista = ListaTarefas()
+    lista.adicionar("Estudr Python", 2)
+    lista.registrar_pomodoro()
+    assert lista.editar(0, titulo="Estudar Python", estimados=4) is True
+    t = lista.tarefas[0]
+    assert (t.titulo, t.estimados, t.feitos) == ("Estudar Python", 4, 1)
+
+
+def test_editar_com_titulo_vazio_e_recusado():
+    lista = ListaTarefas()
+    lista.adicionar("A")
+    assert lista.editar(0, titulo="   ") is False
+    assert lista.tarefas[0].titulo == "A"
+
+
+def test_mover_para_cima_e_para_baixo():
+    lista = ListaTarefas()
+    for nome in "ABC":
+        lista.adicionar(nome)
+    assert lista.mover(2, -1) == 1
+    assert [t.titulo for t in lista.tarefas] == ["A", "C", "B"]
+    assert lista.mover(0, +1) == 1
+    assert [t.titulo for t in lista.tarefas] == ["C", "A", "B"]
+
+
+def test_mover_nas_pontas_nao_faz_nada():
+    lista = ListaTarefas()
+    for nome in "AB":
+        lista.adicionar(nome)
+    assert lista.mover(0, -1) == 0
+    assert lista.mover(1, +1) == 1
+    assert [t.titulo for t in lista.tarefas] == ["A", "B"]
+
+
+def test_mover_mantem_a_mesma_tarefa_ativa():
+    lista = ListaTarefas()
+    for nome in "ABC":
+        lista.adicionar(nome)
+    lista.selecionar(0)                 # A ativa
+    lista.mover(0, +1)                  # A desce
+    assert lista.tarefa_ativa().titulo == "A"
+    lista.mover(0, +1)                  # B desce, passando pela A
+    assert lista.tarefa_ativa().titulo == "A"

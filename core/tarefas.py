@@ -76,6 +76,36 @@ class ListaTarefas:
             self.ativa -= 1          # a lista "andou" uma posição
         self.salvar()
 
+    def editar(self, i: int, titulo: str | None = None, estimados: int | None = None) -> bool:
+        """Muda o título e/ou a estimativa. Título vazio é recusado (devolve False)."""
+        tarefa = self.tarefas[i]
+        if titulo is not None:
+            titulo = titulo.strip()
+            if not titulo:
+                return False
+            tarefa.titulo = titulo
+        if estimados is not None:
+            tarefa.estimados = max(1, int(estimados))
+        self.salvar()
+        return True
+
+    def mover(self, i: int, passo: int) -> int:
+        """Move a tarefa i para cima (passo=-1) ou para baixo (passo=+1).
+
+        Devolve a nova posição. Nas pontas da lista, não faz nada.
+        """
+        j = i + passo
+        if not 0 <= j < len(self.tarefas):
+            return i
+        self.tarefas[i], self.tarefas[j] = self.tarefas[j], self.tarefas[i]
+        # a tarefa ativa tem que continuar sendo a mesma, mesmo mudando de lugar
+        if self.ativa == i:
+            self.ativa = j
+        elif self.ativa == j:
+            self.ativa = i
+        self.salvar()
+        return j
+
     def selecionar(self, i: int) -> None:
         self.ativa = i
         self.salvar()

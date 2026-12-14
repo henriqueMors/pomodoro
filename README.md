@@ -11,6 +11,8 @@ sempre por cima das outras enquanto você trabalha, com **lista de tarefas**
 - Lista de tarefas com estimativa de pomodoros por tarefa
 - Tarefa ativa: ao terminar um foco, o pomodoro é contado para ela
 - Marcar como concluída, remover, limpar concluídas
+- **Editar** com duplo clique no título (Enter salva, Esc cancela)
+- **Reordenar** com as setas ▲▼
 - Resumo com pomodoros feitos/estimados e **horário previsto de término**
 - Tarefas salvas em `tarefas.json` (não somem ao fechar o app)
 
@@ -85,7 +87,7 @@ pomodoro-focus/
 ## Roadmap
 
 - [x] v0.2: Lista de tarefas com estimativa e previsão de término
-- [ ] v0.2.1: Editar uma tarefa (duplo clique) e reordenar
+- [x] v0.2.1: Editar uma tarefa (duplo clique) e reordenar
 - [ ] v0.2.2: Tela de configurações (mudar os minutos)
 - [ ] v0.3: Som personalizado ao terminar (arquivo .wav)
 - [ ] v0.5: Trocar o JSON por SQLite e guardar o histórico de sessões

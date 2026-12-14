@@ -16,6 +16,8 @@ class PainelTarefas(Painel):
         self.lista = lista
         self.ao_mudar = ao_mudar
         self.paleta = None
+        self.editando = None          # índice da tarefa em edição (ou None)
+        self._clique_pendente = None  # para diferenciar clique simples de duplo
 
         # cabeçalho
         cab = self.fundo(tk.Frame(self))
@@ -30,7 +32,7 @@ class PainelTarefas(Painel):
         # adicionar tarefa
         add = self.fundo(tk.Frame(self))
         add.pack(fill="x", pady=(8, 4))
-        self.entrada = tk.Entry(add, font=(FONTE, 10), relief="flat", bg="#f2f2f2", fg="#222")
+        self.entrada = tk.Entry(add, width=8, font=(FONTE, 10), relief="flat", bg="#f2f2f2", fg="#222")
         self.entrada.pack(side="left", fill="x", expand=True, ipady=4)
         self.entrada.bind("<Return>", lambda evento: self.adicionar())
         self.estimativa = tk.Spinbox(add, from_=1, to=10, width=3, font=(FONTE, 10),
@@ -39,7 +41,7 @@ class PainelTarefas(Painel):
         self.btn_add = botao(add, "+", self.adicionar)
         self.btn_add.pack(side="left")
 
-        self.fundo(tk.Label(self, text="nome da tarefa · nº de pomodoros",
+        self.fundo(tk.Label(self, text="nome da tarefa · nº de pomodoros · 2 cliques edita",
                             font=(FONTE, 7), fg=APAGADO)).pack(anchor="w")
 
         self.lbl_resumo = self.fundo(tk.Label(self, font=(FONTE, 9, "bold"), fg=TEXTO))
@@ -60,6 +62,35 @@ class PainelTarefas(Painel):
     def _acao(self, metodo, i):
         """Executa selecionar/concluir/remover na tarefa i."""
         metodo(i)
+        self._mudou()
+
+    def _clique_simples(self, i):
+        """Espera um pouco antes de selecionar: se vier um 2º clique, é edição."""
+        self._cancelar_clique()
+        self._clique_pendente = self.after(250, lambda: self._acao(self.lista.selecionar, i))
+
+    def _cancelar_clique(self):
+        if self._clique_pendente:
+            self.after_cancel(self._clique_pendente)
+            self._clique_pendente = None
+
+    def iniciar_edicao(self, i):
+        self._cancelar_clique()
+        self.editando = i
+        self.desenhar(self.paleta)
+
+    def salvar_edicao(self, i, titulo, estimados):
+        if self.lista.editar(i, titulo=titulo, estimados=int(estimados or 1)):
+            self.editando = None
+            self._mudou()
+
+    def cancelar_edicao(self):
+        self.editando = None
+        self.desenhar(self.paleta)
+
+    def mover(self, i, passo):
+        self.editando = None
+        self.lista.mover(i, passo)
         self._mudou()
 
     def _mudou(self):
@@ -89,7 +120,10 @@ class PainelTarefas(Painel):
                      font=(FONTE, 9), fg=APAGADO, bg=paleta.fundo).pack(pady=4)
 
         for i, tarefa in enumerate(self.lista.tarefas):
-            self._desenhar_linha(i, tarefa, ativa=(i == self.lista.ativa))
+            if i == self.editando:
+                self._desenhar_edicao(i, tarefa)
+            else:
+                self._desenhar_linha(i, tarefa, ativa=(i == self.lista.ativa))
 
     def _desenhar_linha(self, i, t, ativa):
         p = self.paleta
@@ -110,7 +144,7 @@ class PainelTarefas(Painel):
             estilo = (FONTE, 10, "bold" if ativa else "normal")
         titulo = tk.Label(linha, text=t.titulo, font=estilo, anchor="w", justify="left",
                           fg=APAGADO if t.concluida else TEXTO, bg=p.linha,
-                          wraplength=170, cursor="hand2")
+                          wraplength=140, cursor="hand2")
         titulo.pack(side="left", fill="x", expand=True, pady=5)
 
         remover = tk.Label(linha, text="✕", font=(FONTE, 9), fg=APAGADO, bg=p.linha, cursor="hand2")
@@ -118,8 +152,50 @@ class PainelTarefas(Painel):
         remover.bind("<Button-1>", lambda e: self._acao(self.lista.remover, i))
 
         tk.Label(linha, text=f"{t.feitos}/{t.estimados}", font=(FONTE, 9),
-                 fg=APAGADO, bg=p.linha).pack(side="right")
+                 fg=APAGADO, bg=p.linha).pack(side="right", padx=(4, 0))
 
-        # clicar na linha ou no título seleciona a tarefa
+        # setas para reordenar (escondidas nas pontas, mas ocupando o espaço)
+        setas = tk.Frame(linha, bg=p.linha)
+        setas.pack(side="right")
+        ultima = len(self.lista.tarefas) - 1
+        for texto, passo, pode in (("▲", -1, i > 0), ("▼", +1, i < ultima)):
+            seta = tk.Label(setas, text=texto, font=(FONTE, 7), bg=p.linha,
+                            fg=APAGADO if pode else p.linha, cursor="hand2" if pode else "")
+            seta.pack()
+            if pode:
+                seta.bind("<Button-1>", lambda e, passo=passo: self.mover(i, passo))
+
+        # 1 clique seleciona; 2 cliques no título editam
         for w in (linha, titulo):
-            w.bind("<Button-1>", lambda e: self._acao(self.lista.selecionar, i))
+            w.bind("<Button-1>", lambda e: self._clique_simples(i))
+        titulo.bind("<Double-Button-1>", lambda e: self.iniciar_edicao(i))
+
+    def _desenhar_edicao(self, i, t):
+        """Linha em modo de edição: campo de texto + estimativa + salvar/cancelar."""
+        p = self.paleta
+        linha = tk.Frame(self.frame_linhas, bg=p.linha, padx=6, pady=5)
+        linha.pack(fill="x", pady=2)
+
+        campo = tk.Entry(linha, width=8, font=(FONTE, 10), relief="flat", bg="#f2f2f2", fg="#222")
+        campo.insert(0, t.titulo)
+        campo.pack(side="left", fill="x", expand=True, ipady=3)
+        campo.focus_set()
+        campo.select_range(0, "end")      # já vem com o texto selecionado
+
+        estimativa = tk.Spinbox(linha, from_=1, to=10, width=3, font=(FONTE, 10),
+                                relief="flat", justify="center")
+        estimativa.delete(0, "end")
+        estimativa.insert(0, str(t.estimados))
+        estimativa.pack(side="left", padx=4, ipady=2)
+
+        salvar = lambda e=None: self.salvar_edicao(i, campo.get(), estimativa.get())
+        ok = botao(linha, "✔", salvar)
+        ok.configure(bg=p.destaque, activebackground=p.destaque)
+        ok.pack(side="left")
+        cancelar = tk.Label(linha, text="✕", font=(FONTE, 9), fg=APAGADO, bg=p.linha, cursor="hand2")
+        cancelar.pack(side="left", padx=(6, 0))
+        cancelar.bind("<Button-1>", lambda e: self.cancelar_edicao())
+
+        for w in (campo, estimativa):
+            w.bind("<Return>", salvar)
+            w.bind("<Escape>", lambda e: self.cancelar_edicao())
