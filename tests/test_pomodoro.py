@@ -1,5 +1,5 @@
 """Testes da lógica (sem abrir janela).  Rode com:  pytest"""
-from pomodoro import FOCO, PAUSA_CURTA, PAUSA_LONGA, Pomodoro
+from core.pomodoro import FOCO, PAUSA_CURTA, PAUSA_LONGA, Pomodoro
 
 
 class RelogioFalso:
